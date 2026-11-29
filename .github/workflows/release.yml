@@ -21,6 +21,24 @@ jobs:
       - name: タグを取得
         run: git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
 
+      # .bat の $LauncherVersion = 'dev' を、タグの値（例: v1.3.0）に書き換える
+      - name: バージョンを書き込む
+        env:
+          VER: ${{ github.ref_name }}
+        run: |
+          if ! printf '%s' "$VER" | grep -Eq '^v[0-9A-Za-z._-]+$'; then echo "::error::タグ名が不正です: $VER"; exit 1; fi
+          python3 - <<'EOF'
+          import os
+          p = 'yt-dlp-launcher.bat'
+          b = open(p, 'rb').read()
+          old = b"$LauncherVersion = 'dev'\r\n"
+          if b.count(old) != 1:
+              raise SystemExit("::error::$LauncherVersion = 'dev' の行が見つかりません")
+          b = b.replace(old, ("$LauncherVersion = '%s'\r\n" % os.environ['VER']).encode('ascii'))
+          open(p, 'wb').write(b)
+          EOF
+          grep -n "^\$LauncherVersion" yt-dlp-launcher.bat
+
       # .gitattributes（*.bat text eol=crlf）により CRLF でチェックアウトされているはず。
       # LF や BOM 付きの .bat は cmd で正しく動かないので、ここで止める
       - name: .bat の改行コードと BOM を確認
