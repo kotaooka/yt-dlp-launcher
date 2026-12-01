@@ -535,7 +535,8 @@ function Start-SniffBrowser {
 
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     Remove-Item -LiteralPath (Join-Path $dir 'DevToolsActivePort') -Force -ErrorAction SilentlyContinue
-    $bArgs = @('--remote-debugging-port=0', "--user-data-dir=$dir", '--no-first-run', '--no-default-browser-check')
+    # msImplicitSignin を切り、Windows の Microsoft アカウントへの自動サインイン（と同期）をさせない
+    $bArgs = @('--remote-debugging-port=0', "--user-data-dir=$dir", '--no-first-run', '--no-default-browser-check', '--disable-features=msImplicitSignin')
     if ($env:YTDL_BROWSER_ARGS) { $bArgs += @($env:YTDL_BROWSER_ARGS -split '\s+' | Where-Object { $_ }) }
     $bArgs += 'about:blank'
     try {

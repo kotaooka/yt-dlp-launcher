@@ -122,7 +122,7 @@ yt-dlp が対応していないサイトでは、ランチャーが Edge でペ�
 
 **自動で渡すもの**: Referer、Origin、User-Agent、cookie（Edge のもの）を yt-dlp に渡すので、403 になりにくくなります。ファイル名はページのタイトルになります。
 
-**ログインが必要なサイト**: 開いた Edge でそのままログインしてください。ランチャー専用の Edge のプロファイル（`%LOCALAPPDATA%\yt-dlp-launcher\edge-profile`）に残るので、次回からはログインしたままになります。普段使いの Edge とは別物です。
+**ログインが必要なサイト**: 開いた Edge でそのままログインしてください。ランチャー専用の Edge のプロファイル（`%LOCALAPPDATA%\yt-dlp-launcher\edge-profile`）に残るので、次回からはログインしたままになります。普段使いの Edge とは別物で、Windows にサインインしている Microsoft アカウントにも自動ではサインインしません（閲覧履歴などは同期されません）。
 
 **DRM**: DRM（Widevine など）で保護された動画を見つけたときは、落とせないと表示して止めます。
 
