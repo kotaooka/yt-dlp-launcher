@@ -116,7 +116,7 @@ yt-dlp が対応していないサイトでは、ランチャーが Edge でペ�
 4. 候補が出そろうと（master の `.m3u8` なら 8 秒、それ以外は 15 秒、新しい候補が出なければ）、一覧を表示して 5 秒後に 1 位を落とす
    - 一覧の番号キーで別の候補に変えられる。`Enter` ですぐ開始、`w` で探索を続ける、`q` で中止
    - 探索中に `Enter` を押すと、その時点で探索を終える
-5. 落とし終えたら Edge は自動で閉じる
+5. 落とす URL が決まると、Edge は自動で閉じる（そのあと yt-dlp で落とす）。中止したときや見つからなかったときも閉じる
 
 **候補の順位**: master の `.m3u8`（ビットレートが高い順） → `.mpd` → 単一画質の `.m3u8`（長い順。60 秒未満は広告とみなして下げる） → 動画ファイル（大きい順）
 
@@ -256,7 +256,7 @@ cmd 部分を壊さないように、**BOM なし UTF-8** で保存してくだ�
 
 ## 開発
 
-`tests/run-tests.ps1` で、関数の単体テストと、テスト用サーバーのページを相手にした自動探索のテストを行います。PowerShell 7・Python 3・FFmpeg・yt-dlp と、Chromium 系のブラウザが要ります。Linux（Chromium）で動作を確かめています。Windows（Edge）での実行は未確認です。
+`tests/run-tests.ps1` で、関数の単体テストと、テスト用サーバーのページを相手にした自動探索のテストを行います。PowerShell 7・Python 3・FFmpeg・yt-dlp と、Chromium 系のブラウザが要ります。Linux（Chromium）と Windows 11（Edge）で動作を確かめています。テストのスクリプトは PowerShell 7 用で、Windows PowerShell 5.1 ではまだ動きません（#1）。
 
 ```powershell
 pwsh -NoProfile -File tests/run-tests.ps1 -Browser "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -Python python
