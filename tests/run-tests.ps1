@@ -1,8 +1,9 @@
-# ランチャーのテスト（開発用）
+﻿# ランチャーのテスト（開発用）
 #
-# Linux の PowerShell 7 と Chromium、Python 3、FFmpeg、yt-dlp で動かす想定。
+# PowerShell 7（Linux・Windows）と Windows PowerShell 5.1 で動く。Chromium 系のブラウザ、Python 3、FFmpeg、yt-dlp が要る。
 #   pwsh -NoProfile -File tests/run-tests.ps1 -Browser /path/to/chrome
-# Windows では -Browser に Edge（msedge.exe）を指定すれば同じテストが動く想定（未確認）。
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Browser "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -BrowserArgs '--headless=new' -Python python
+# このファイルは BOM 付き UTF-8 で保存する（5.1 は BOM が無いと Shift-JIS として読み、日本語が化ける）。
 #
 # ランチャーの .bat を関数だけ読み込み（環境変数 YTDL_TEST=1）、
 # 単体テストと、テスト用サーバー（tests/server.py）のページを相手にした自動探索のテストを行う。
@@ -32,6 +33,11 @@ function Assert([string]$Name, [bool]$Cond, [string]$Detail = '') {
 }
 function Section([string]$Name) { Write-Host ''; Write-Host "=== $Name ===" -ForegroundColor Cyan }
 
+# BOM なし UTF-8 で書く（5.1 の Set-Content は既定で Shift-JIS になり、HTML の charset と食い違う）
+function Write-Utf8([string]$Path, [string]$Text) {
+    [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $false))
+}
+
 # ---------------------------------------------------------------------
 # 素材を作る
 # ---------------------------------------------------------------------
@@ -44,20 +50,20 @@ function New-Hls([string]$Dir, [string]$Size) {
 New-Hls (Join-Path $Fx 'hls/v1') '320x240'
 New-Hls (Join-Path $Fx 'hls/v2') '160x120'
 $master = "#EXTM3U`n#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=320x240`nv1/index.m3u8`n#EXT-X-STREAM-INF:BANDWIDTH=300000,RESOLUTION=160x120`nv2/index.m3u8`n"
-Set-Content -LiteralPath (Join-Path $Fx 'hls/master.m3u8') -Value $master -NoNewline
+Write-Utf8 (Join-Path $Fx 'hls/master.m3u8') $master
 Copy-Item -Recurse (Join-Path $Fx 'hls') (Join-Path $Fx 'protected')
 
 # 広告（15 秒）と本編（10 分）の単一画質の m3u8（順位のテスト用。中身の断片は使い回し）
 $ad = "#EXTM3U`n#EXT-X-TARGETDURATION:5`n" + ((1..3 | ForEach-Object { "#EXTINF:5.0,`nhls/v1/seg0.ts`n" }) -join '') + "#EXT-X-ENDLIST`n"
 $main = "#EXTM3U`n#EXT-X-TARGETDURATION:10`n" + ((1..60 | ForEach-Object { "#EXTINF:10.0,`nhls/v1/seg0.ts`n" }) -join '') + "#EXT-X-ENDLIST`n"
-Set-Content -LiteralPath (Join-Path $Fx 'ad.m3u8') -Value $ad -NoNewline
-Set-Content -LiteralPath (Join-Path $Fx 'main.m3u8') -Value $main -NoNewline
+Write-Utf8 (Join-Path $Fx 'ad.m3u8') $ad
+Write-Utf8 (Join-Path $Fx 'main.m3u8') $main
 
 # DRM（SAMPLE-AES）
 $drmMaster = "#EXTM3U`n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=640x360`ndrm_media.m3u8`n"
 $drmMedia = "#EXTM3U`n#EXT-X-TARGETDURATION:10`n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=`"skd://key`",KEYFORMAT=`"com.apple.streamingkeydelivery`"`n#EXTINF:10.0,`nseg0.ts`n#EXT-X-ENDLIST`n"
-Set-Content -LiteralPath (Join-Path $Fx 'drm_master.m3u8') -Value $drmMaster -NoNewline
-Set-Content -LiteralPath (Join-Path $Fx 'drm_media.m3u8') -Value $drmMedia -NoNewline
+Write-Utf8 (Join-Path $Fx 'drm_master.m3u8') $drmMaster
+Write-Utf8 (Join-Path $Fx 'drm_media.m3u8') $drmMedia
 
 # 動画ファイル（大きいものと、候補から外すべき小さいもの）
 & ffmpeg -hide_banner -loglevel error -f lavfi -i 'testsrc=size=640x480:rate=25' -t 8 -c:v libx264 -preset ultrafast -crf 10 (Join-Path $Fx 'big.mp4')
@@ -66,7 +72,7 @@ Set-Content -LiteralPath (Join-Path $Fx 'drm_media.m3u8') -Value $drmMedia -NoNe
 # ページ。URL は JavaScript で組み立て、yt-dlp の汎用抽出が HTML から直接見つけないようにする
 function Set-Page([string]$Name, [string]$Body) {
     $html = "<!doctype html><html><head><meta charset='utf-8'><title>$($Name -replace '\.html$','') テスト</title></head><body>$Body</body></html>"
-    Set-Content -LiteralPath (Join-Path $Fx $Name) -Value $html -NoNewline
+    Write-Utf8 (Join-Path $Fx $Name) $html
 }
 $ext = "'.m3' + 'u8'"
 Set-Page 'plain.html' '<p>動画はありません</p>'
@@ -121,7 +127,8 @@ try {
     $env:YTDL_BROWSER_PROFILE = Join-Path $Work 'profile'
     $copy = Join-Path $Work 'launcher.ps1'
     Copy-Item (Join-Path $RepoDir 'yt-dlp-launcher.bat') $copy
-    . $copy
+    # .bat の起動部分と同じく UTF-8 として読む（5.1 の . $copy は BOM なしを Shift-JIS として読む）
+    . ([ScriptBlock]::Create([IO.File]::ReadAllText($copy, [Text.Encoding]::UTF8)))
 
     $script:Config = [ordered]@{ OutDir = ''; CookieBrowser = 'firefox'; TitleBytes = 80; Mode = '1'; Cookies = $false; Playlist = $false }
     $script:ConfigReadOnly = $true

@@ -122,7 +122,7 @@
 
 その後、2026-12-02 に Windows 11（Edge 158、Windows PowerShell 5.1）で次を確かめた。
 
-- `tests/run-tests.ps1`：PowerShell 7 と Edge で 52 件すべて合格（1〜8。9 の CRLF・BOM なしは別に確認して合格）。Windows PowerShell 5.1 ではテストのスクリプトの文字コードのため動かない（#1。文字コードだけ直したコピーでは、ランチャー本体は 5.1 でも 52 件合格）
+- `tests/run-tests.ps1`：PowerShell 7 と Edge で 52 件すべて合格（1〜8。9 の CRLF・BOM なしは別に確認して合格）。テストのスクリプトの文字コードを直したあと（#1）、Windows PowerShell 5.1 でも 52 件すべて合格
 - 手動：ダブルクリックと PowerShell からの起動、既存の設定ファイルの読み込み、`ytdl:` からの起動（開いているランチャーの待ち行列・新規起動）、画面に出した Edge での探索、`.bat` を移したときの登録先の修正、Edge でブックマークレットを押して URL を送る操作（作者が確認）
 
 ## 置いた仮定

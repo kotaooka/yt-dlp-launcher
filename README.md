@@ -283,11 +283,19 @@ cmd 部分を壊さないように、**BOM なし UTF-8** で保存してくだ�
 
 ## 開発
 
-`tests/run-tests.ps1` で、関数の単体テストと、テスト用サーバーのページを相手にした自動探索のテストを行います。PowerShell 7・Python 3・FFmpeg・yt-dlp と、Chromium 系のブラウザが要ります。Linux（Chromium）と Windows 11（Edge）で動作を確かめています。テストのスクリプトは PowerShell 7 用で、Windows PowerShell 5.1 ではまだ動きません（#1）。
+`tests/run-tests.ps1` で、関数の単体テストと、テスト用サーバーのページを相手にした自動探索のテストを行います。Python 3・FFmpeg・yt-dlp と、Chromium 系のブラウザが要ります。PowerShell 7（Linux の Chromium、Windows 11 の Edge）と Windows PowerShell 5.1（Windows 11 の Edge）で動作を確かめています。
 
 ```powershell
 pwsh -NoProfile -File tests/run-tests.ps1 -Browser "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -Python python
 ```
+
+Windows PowerShell 5.1 で動かすときは次のようにします。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Browser "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -Python python
+```
+
+`tests/run-tests.ps1` は BOM 付き UTF-8 で保存してください（5.1 は BOM が無いと日本語を読み違えます）。
 
 バージョン番号は `.bat` の `$LauncherVersion = 'dev'` の行に、リリース時に CI がタグの値（例: `v1.3.0`）を書き込みます。手で書き換えないでください。
 
