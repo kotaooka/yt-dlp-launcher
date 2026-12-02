@@ -297,7 +297,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Browser
 
 `tests/run-tests.ps1` は BOM 付き UTF-8 で保存してください（5.1 は BOM が無いと日本語を読み違えます）。
 
-バージョン番号は `.bat` の `$LauncherVersion = 'dev'` の行に、リリース時に CI がタグの値（例: `v1.3.0`）を書き込みます。手で書き換えないでください。
+リリースは、リポジトリ直下の `VERSION`（例: `1.3.0`）を上げた PR を main にマージすると自動で行われます。その番号の Release がまだ無ければ、CI がタグ `v1.3.0` と Release を作り、`.bat` を添付します。番号を上げない PR（README の修正など）をマージしてもリリースされません。タグは手で打たないでください。
+
+`.bat` の `$LauncherVersion = 'dev'` の行には、リリース時に CI が `v1.3.0` のような値を書き込みます。手で書き換えないでください。
 
 ## 注意
 

@@ -1,32 +1,62 @@
-# v で始まるタグ（例: v1.2.0）を push すると、リリースを作って yt-dlp-launcher.bat を添付する。
-# リリースノートは注釈付きタグのメッセージを使う（git tag -a v1.2.0 -F notes.md）。
-# メッセージが空なら、前のタグからの変更点を自動生成する。
+# main に push（PR のマージ）すると、VERSION の番号の Release がまだ無ければ、
+# タグ v<番号> と Release を作って yt-dlp-launcher.bat を添付する。既にあれば何もしない。
+# つまり「VERSION を上げた PR をマージする」ことがリリースになる。タグは手で打たない。
 name: release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+# マージが続いても Release の作成が競合しないよう、1 つずつ動かす
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      # checkout はタグを軽量タグとして取ってくるので、注釈付きタグのメッセージを読むために取り直す
-      - name: タグを取得
-        run: git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+      - name: 版番号を決める
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::VERSION の値 '$version' が x.y.z の形ではありません"
+            exit 1
+          fi
+          tag="v${version}"
+          if out=$(gh release view "$tag" 2>&1); then
+            echo "$tag はリリース済みなので何もしません" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          elif ! printf '%s' "$out" | grep -qi "not found"; then
+            echo "::error::$tag の Release の有無を確かめられません: $out"
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null && [ "$(git rev-parse "$tag^{commit}")" != "$GITHUB_SHA" ]; then
+            echo "::error::タグ $tag が別のコミットに Release なしで残っています。タグを消すか VERSION を上げてください"
+            exit 1
+          fi
+          { echo "skip=false"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
 
       # .bat の $LauncherVersion = 'dev' を、タグの値（例: v1.3.0）に書き換える
       - name: バージョンを書き込む
+        if: steps.version.outputs.skip == 'false'
         env:
-          VER: ${{ github.ref_name }}
+          VER: ${{ steps.version.outputs.tag }}
         run: |
-          if ! printf '%s' "$VER" | grep -Eq '^v[0-9A-Za-z._-]+$'; then echo "::error::タグ名が不正です: $VER"; exit 1; fi
           python3 - <<'EOF'
           import os
           p = 'yt-dlp-launcher.bat'
@@ -42,6 +72,7 @@ jobs:
       # .gitattributes（*.bat text eol=crlf）により CRLF でチェックアウトされているはず。
       # LF や BOM 付きの .bat は cmd で正しく動かないので、ここで止める
       - name: .bat の改行コードと BOM を確認
+        if: steps.version.outputs.skip == 'false'
         run: |
           f=yt-dlp-launcher.bat
           lines=$(wc -l < "$f")
@@ -50,18 +81,29 @@ jobs:
           if [ "$lines" -ne "$crlf" ]; then echo "::error::$f が CRLF になっていません"; exit 1; fi
           if [ "$(head -c 3 "$f" | od -An -tx1 | tr -d ' ')" = "efbbbf" ]; then echo "::error::$f に BOM が付いています"; exit 1; fi
 
+      # 前の版のタグからのコミットを並べる
+      - name: リリースノートを作る
+        if: steps.version.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v*' --exclude "$TAG" HEAD 2>/dev/null || true)
+          {
+            echo "## 変更点"
+            if [ -n "$prev" ]; then
+              git log --no-merges --pretty='- %s' "${prev}..HEAD"
+            else
+              git log --no-merges --pretty='- %s' -n 30
+            fi
+            echo
+            echo "入手と使い方は README を参照してください。"
+          } > release-notes.md
+          cat release-notes.md
+
       - name: リリースを作成
+        if: steps.version.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          tag="${GITHUB_REF_NAME}"
-          if [ "$(git cat-file -t "$tag")" = "tag" ]; then
-            git tag -l --format='%(contents)' "$tag" | sed '/-----BEGIN PGP SIGNATURE-----/,$d' > notes.md
-          else
-            : > notes.md
-          fi
-          if [ -s notes.md ] && grep -q '[^[:space:]]' notes.md; then
-            gh release create "$tag" yt-dlp-launcher.bat --title "$tag" --notes-file notes.md --verify-tag
-          else
-            gh release create "$tag" yt-dlp-launcher.bat --title "$tag" --generate-notes --verify-tag
-          fi
+          gh release create "$TAG" yt-dlp-launcher.bat --target "$GITHUB_SHA" --title "$TAG" --notes-file release-notes.md --latest
