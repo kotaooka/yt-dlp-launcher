@@ -31,7 +31,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().guess_type(path)
 
     def end_headers(self):
-        # 保護されたページを開いたら cookie を配る（セッション cookie と HttpOnly の両方）
         if self.path.startswith('/page_protected.html'):
             self.send_header('Set-Cookie', 'sess=ok; Path=/')
             self.send_header('Set-Cookie', 'hid=ok2; Path=/; HttpOnly; Max-Age=3600')
