@@ -1,10 +1,29 @@
-# yt-dlpランチャー（yt-dlp-launcher）
+<div align="center">
 
-[yt-dlp](https://github.com/yt-dlp/yt-dlp) をダブルクリックで使うための Windows 用ランチャーです。ファイルは `.bat` ひとつだけです。
+<h1>yt-dlpランチャー（yt-dlp-launcher）</h1>
+
+<p><b><a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a> をダブルクリックで使うための Windows 用ランチャーです。</b><br>
+ファイルは <code>.bat</code> ひとつだけです。</p>
+
+<p>
+<a href="https://github.com/kotaooka/yt-dlp-launcher/releases/latest"><b>ダウンロード</b></a> ·
+<a href="#導入"><b>導入</b></a> ·
+<a href="#使い方"><b>使い方</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/yt-dlp-launcher/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/yt-dlp-launcher?style=flat&color=C4302B" alt="Release"></a>
+<img src="https://img.shields.io/badge/Windows-.bat-C4302B?style=flat" alt="Windows .bat">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/yt-dlp-launcher?style=flat&color=C4302B" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/images/main.png" width="720" alt="ランチャーの画面">
+</p>
+
+</div>
 
 URL をコピーしてランチャーで Enter を押すだけで、最高画質でダウンロードできます。
-
-![ランチャーの画面](docs/images/main.png)
 
 ## 機能
 
